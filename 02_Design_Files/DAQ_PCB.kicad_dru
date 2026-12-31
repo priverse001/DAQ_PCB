@@ -1,0 +1,41 @@
+(version 1)
+
+# Base routing clearance & hole clearance everywhere outside U3 BGA courtyard (keeps fixed IC pad-to-pad gaps valid, enforces 0.15mm/0.25mm on routed tracks/vias)
+(rule "Outside_U3_Standard_Clearance"
+	(condition "!A.inside_courtyard('U3') && !B.inside_courtyard('U3')")
+	(constraint clearance (min 0.15mm))
+	(constraint hole_clearance (min 0.25mm)))
+
+# Inside U3 0.5mm BGA courtyard: allow 0.085mm clearance, 0.15mm hole clearance, 0.09mm trace, 0.25/0.15mm via
+(rule "BGA_U3_Neckdown"
+	(condition "A.inside_courtyard('U3') && B.inside_courtyard('U3')")
+	(constraint clearance (min 0.085mm))
+	(constraint hole_clearance (min 0.13mm))
+	(constraint track_width (min 0.09mm))
+	(constraint via_diameter (min 0.25mm))
+	(constraint annular_width (min 0.05mm)))
+
+# Enforce 3.0 mm isolation gap between 100V HV-sensing domain and primary GND/LV domain (ignore un-netted mechanical pegs)
+(rule "HV_Isolation_3mm"
+	(condition "A.Net != 0 && B.Net != 0 && (A.hasNetclass('HV_Power') || A.hasNetclass('Kelvin_Sense') || A.hasNetclass('HV_Iso_Power') || A.hasNetclass('HV_Iso_Signal')) && !(B.hasNetclass('HV_Power') || B.hasNetclass('Kelvin_Sense') || B.hasNetclass('HV_Iso_Power') || B.hasNetclass('HV_Iso_Signal'))")
+	(constraint clearance (min 3.0mm)))
+
+# Enforce 1.0 mm clearance between 100V HV_Power (MAIN_IN+/OUT+) and isolated return/signal tracks & zones
+(rule "HV_Bus_to_Iso_Return_1mm"
+	(condition "A.hasNetclass('HV_Power') && (B.hasNetclass('HV_Iso_Power') || B.hasNetclass('HV_Iso_Signal')) && (A.Type != 'Pad' || B.Type != 'Pad')")
+	(constraint clearance (min 1.0mm)))
+
+# Enforce 0.35 mm routing clearance around USB & Ethernet diff pairs (excludes fixed IC pad-to-pad & U3 fanout)
+(rule "DiffPair_Spacing"
+	(condition "(A.hasNetclass('USB_HS_90R') || A.hasNetclass('ETH_MDI_100R')) && A.Net != B.Net && (A.Type != 'Pad' || B.Type != 'Pad') && !A.inside_courtyard('U3') && !B.inside_courtyard('U3')")
+	(constraint clearance (min 0.35mm)))
+
+# Enforce 0.25 mm routing clearance for 50R high-speed clocks/data & CAN-FD tracks outside U3
+(rule "HS_50R_and_CAN_Spacing"
+	(condition "(A.hasNetclass('HS_50R_SE') || A.hasNetclass('CAN_120R')) && (A.Type != 'Pad' || B.Type != 'Pad') && !A.inside_courtyard('U3') && !B.inside_courtyard('U3')")
+	(constraint clearance (min 0.25mm)))
+
+# Enforce 0.20 mm clearance for Power_LV tracks/zones outside fine-pitch ICs
+(rule "Power_LV_Spacing"
+	(condition "A.hasNetclass('Power_LV') && (A.Type != 'Pad' || B.Type != 'Pad') && !A.inside_courtyard('U3') && !B.inside_courtyard('U3')")
+	(constraint clearance (min 0.20mm)))
